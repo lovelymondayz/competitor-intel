@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Competitor Intel Dashboard</title>
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#0f172a;color:#e2e8f0}
+.container{max-width:1400px;margin:0 auto;padding:20px}
+.header{display:flex;justify-content:space-between;align-items:center;margin-bottom:30px;padding-bottom:20px;border-bottom:1px solid #1e293b}
+.header h1{font-size:24px;color:#f8fafc}
+.section{background:#1e293b;border-radius:12px;padding:24px;margin-bottom:20px}
+.section h2{font-size:18px;margin-bottom:16px;color:#f1f5f9}
+.form-row{display:flex;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.form-group{flex:1;min-width:200px}
+.form-group label{display:block;font-size:13px;color:#94a3b8;margin-bottom:6px}
+.form-group input{width:100%;padding:10px 14px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#e2e8f0;font-size:14px}
+.btn{padding:10px 20px;border:none;border-radius:6px;font-size:14px;font-weight:500;cursor:pointer}
+.btn-primary{background:#3b82f6;color:white}
+.btn-secondary{background:#334155;color:#e2e8f0}
+table{width:100%;border-collapse:collapse}
+th,td{padding:12px;text-align:left;border-bottom:1px solid #334155;font-size:14px}
+th{color:#94a3b8;font-weight:500;font-size:12px;text-transform:uppercase}
+tr:hover{background:#0f172a}
+.empty{text-align:center;padding:60px;color:#64748b}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useEffect,useCallback}=React;
+const API=window.location.origin.replace(':8098',':8097');
+function App(){
+  const[competitors,setCompetitors]=useState([]);
+  const[clients,setClients]=useState([]);
+  const[form,setForm]=useState({name:'',website:''});
+  const cLoad=useCallback(async()=>{
+    try{
+      const r1=await fetch(`${API}/competitors`);const d1=await r1.json();setCompetitors(d1.competitors||[]);
+      const r2=await fetch(`${API}/clients`);const d2=await r2.json();setClients(d2.clients||[]);
+    }catch(e){}
+  },[]);
+  useEffect(()=>{cLoad();const i=setInterval(cLoad,10000);return()=>clearInterval(i)},[cLoad]);
+  const addComp=async()=>{
+    if(!form.name.trim())return;
+    await fetch(`${API}/competitors`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(form)});
+    setForm({name:'',website:''});setTimeout(cLoad,1000);
+  };
+  const genReport=async(cid)=>{
+    await fetch(`${API}/reports?cid=${cid}`,{method:'POST'});
+    alert('Report generated!');
+  };
+  return(
+    <div className="container">
+      <div className="header"><h1>📊 Competitor Intel</h1></div>
+      <div className="section">
+        <h2>Add Competitor</h2>
+        <div className="form-row">
+          <div className="form-group"><label>Company Name</label><input value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/></div>
+          <div className="form-group"><label>Website</label><input value={form.website} onChange={e=>setForm({...form,website:e.target.value})} placeholder="https://"/></div>
+          <div className="form-group" style={{flex:'0 0 auto',display:'flex',alignItems:'flex-end'}}><button className="btn btn-primary" onClick={addComp}>Add</button></div>
+        </div>
+      </div>
+      <div className="section">
+        <h2>Competitors ({competitors.length})</h2>
+        {competitors.length===0?<div className="empty">No competitors tracked</div>:
+        <table>
+          <thead><tr><th>Name</th><th>Website</th><th>Added</th><th>Actions</th></tr></thead>
+          <tbody>
+            {competitors.map(c=>(
+              <tr key={c.id}>
+                <td><strong>{c.name}</strong></td>
+                <td>{c.website}</td>
+                <td>{new Date(c.created_at).toLocaleDateString()}</td>
+                <td><button className="btn btn-secondary" onClick={()=>genReport(c.id)}>Generate Report</button></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>}
+      </div>
+    </div>
+  );
+}
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
