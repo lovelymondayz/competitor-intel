@@ -5,7 +5,7 @@ services:
     build: .
     container_name: competitor-intel-api
     ports:
-      - "8097:8000"
+      - "8099:8000"
     env_file:
       - .env
     volumes:
@@ -18,25 +18,11 @@ services:
       timeout: 10s
       retries: 3
 
-  competitor-intel-scheduler:
-    build: .
-    container_name: competitor-intel-scheduler
-    command: python -m api.scheduler
-    env_file:
-      - .env
-    volumes:
-      - ./data:/app/data
-      - ./output:/app/output
-    restart: unless-stopped
-    depends_on:
-      competitor-intel-api:
-        condition: service_healthy
-
   competitor-intel-dashboard:
     image: nginx:alpine
     container_name: competitor-intel-dashboard
     ports:
-      - "8098:80"
+      - "8100:80"
     volumes:
       - ./src/dashboard/public:/usr/share/nginx/html
     restart: unless-stopped
