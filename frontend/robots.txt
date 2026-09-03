@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://competitor-intel.arjism.com/sitemap.xml
